@@ -69,7 +69,7 @@ Een gewone HA Bluetooth-proxy kan geen eigen advertenties uitzenden, dus je hebt
 
 1. Kopieer de map `esphome/` naar je ESPHome-configmap (of zet `components/` ernaast).
 2. Zorg voor `wifi_ssid`, `wifi_password`, `api_encryption_key` en `ota_password` in je `secrets.yaml`.
-3. Flash `kerstverlichting.yaml` op een klassieke ESP32 (ESP32-WROOM; C3/S3 werkt ook, pas `board` aan).
+3. Flash `kms_deco_esphome.yaml` op een klassieke ESP32 (ESP32-WROOM; C3/S3 werkt ook, pas `board` aan).
 4. In HA verschijnen: een **lamp** (aan/uit + helderheid in 4 stappen), selects **Programma**,
    **Snelheid**, **Timer** en een knop **Koppel aan groep 1**.
 
