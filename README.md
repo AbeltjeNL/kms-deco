@@ -1,6 +1,6 @@
 # KMSdeco-kerstverlichting in Home Assistant
 
-Reverse engineered uit **KMSdeco 2.9** (`com.ruixin.led2020`, ontwikkelaar Ruixin / 睿芯).
+Reverse engineered uit **KMSdeco v2.9 Android app**.
 
 ## Hoe de app praat
 
