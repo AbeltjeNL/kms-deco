@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """KMSdeco BLE-advertising protocol.
 
-Reverse engineered from KMSdeco v2.9 Android app and Android BTSnooping.
+Reverse engineered from KMSdeco 2.9 (com.ruixin.led2020.blue.BlueSend).
 The app does NOT connect over GATT. It broadcasts a non-connectable BLE
 advertisement whose manufacturer data (company id 0x0F71) is pre-whitened so
 that, after the BLE radio applies its own channel-37 whitening, the bits on air
@@ -71,6 +71,28 @@ def assign_group(group: int) -> bytes:
     return build_payload(1, bit, 0, (1 + bit) & 0xFF)
 
 
+def decode(payload: bytes) -> dict:
+    """Reverse of build_payload: 21-byte payload (or full adv data) -> fields + checks."""
+    if len(payload) == 25 and payload[:4] == bytes([0x18, 0xFF, 0x71, 0x0F]):
+        payload = payload[4:]
+    if len(payload) != 21:
+        raise ValueError("expected 21-byte payload or 25-byte adv data")
+    ks = bytearray(33)
+    _whiten(ks, 37)
+    raw = bytes(a ^ b for a, b in zip(payload, ks[12:]))   # raw[i] == buffer[12 + i]
+    page, groups, key = raw[14], raw[15], raw[16]
+    names = {v: n for n, v in KEYS.items()}
+    names.update({13 + i: f"dim{i}" for i in range(4)})
+    names.update({17 + i: f"speed{i}" for i in range(4)})
+    return {
+        "page": page, "groups": groups, "key": key,
+        "command": (names.get(key, "?") if page == 0 else f"pair (group mask 0x{groups:02x})"),
+        "remote_id": raw[9:12].hex(),
+        "checksum_ok": raw[17] == (page + groups + key) & 0xFF and raw[20] == sum(raw[9:20]) & 0xFF,
+        "header_ok": payload[:9] == build_payload(0, 0)[:9],
+    }
+
+
 def adv_data(payload: bytes) -> bytes:
     """Full legacy advertising data: a single manufacturer-specific AD structure, no Flags."""
     body = bytes([0xFF, COMPANY_ID & 0xFF, COMPANY_ID >> 8]) + payload
@@ -104,7 +126,8 @@ def main():
     global HCI_DEV
     ap = argparse.ArgumentParser(description="KMSdeco christmas light controller")
     ap.add_argument("command", help="on|off|mode1..mode10|<mode name>|dim0..3|speed0..3|"
-                                     "timer_4h|timer_6h|timer_8h|timer_6on6off_3on9off|timer_off|pair1..8")
+                                     "timer_4h|timer_6h|timer_8h|timer_6on6off_3on9off|timer_off|pair1..8|decode")
+    ap.add_argument("hex", nargs="*", help="payload(s) for 'decode'")
     ap.add_argument("-g", "--groups", default="1", help="group(s) to control, e.g. 1 or 1,3 or all")
     ap.add_argument("--send", action="store_true", help="broadcast via hcitool (Linux, root)")
     ap.add_argument("--hci", default="hci0")
@@ -113,6 +136,11 @@ def main():
     HCI_DEV = a.hci
     groups = 0xFF if a.groups == "all" else sum(1 << (int(g) - 1) for g in a.groups.split(","))
     cmd = a.command.lower()
+    if cmd == "decode":
+        sys.exit("usage: kmsdeco.py decode <hex> [<hex> ...]") if not a.hex else None
+        for h in a.hex:
+            print(h, "->", decode(bytes.fromhex(h.replace(":", "").replace(" ", ""))))
+        return
     if cmd.startswith("pair"):
         payload = assign_group(int(cmd[4:]))
     else:
