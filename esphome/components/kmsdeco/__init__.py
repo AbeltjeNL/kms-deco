@@ -1,4 +1,4 @@
-"""ESPHome external component: KMSdeco / com.ruixin.led2020 christmas lights (BLE advertising)."""
+"""ESPHome external component: KMSdeco christmas lights (BLE advertising)."""
 import esphome.codegen as cg
 from esphome.components import esp32_ble
 from esphome.components.esp32 import request_bluetooth
