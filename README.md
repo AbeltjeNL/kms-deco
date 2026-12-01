@@ -1,6 +1,7 @@
 # KMSdeco-kerstverlichting in Home Assistant
 
 Reverse engineered uit **KMSdeco v2.9 Android app** en doormiddel van **Andoid BTSnooping**.
+>[KMS Deco (10 FUNCTIONS) SMART FLAGPOLE LIGHT](http://www.kmsdeco.com/10-functions-smart-flagpole-light_p0660.html)
 
 ## Hoe de app praat
 
