@@ -112,4 +112,4 @@ python3 kmsdeco.py decode 18ff710f188752d72e336d1f92d054c1ba980825c938fc70a9
 - The lights send nothing back: not a single scan result with the KMSdeco ID. The app does scan for
   `0xFFF0` packets (a leftover from the SDK), but never uses them.
 - The ESPHome config validates with ESPHome 2026.11.1 and the firmware compiles.
-- Not yet tested on the actual lights.
+- Tested and working on a ESP32-WROOM32 but the board has to share Wi-Fi / Bluetooth and results in some lag with ON / OFF. Effect are working properly.
