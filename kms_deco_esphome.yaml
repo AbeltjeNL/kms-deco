@@ -1,28 +1,34 @@
 # ESP32 die de KMSdeco-kerstverlichting bestuurt via BLE-advertising.
 # Gebruik een losse ESP32 (bijv. ESP32-DevKitC / WROOM-32), vlak bij de verlichting.
 substitutions:
-  name: kerstverlichting
-  friendly_name: Kerstverlichting
+  name: kms-deco
+  friendly_name: KMSDeco
 
 esphome:
   name: ${name}
   friendly_name: ${friendly_name}
 
 esp32:
-  board: esp32dev
+  board: esp32dev #ESP32-WROOM-32
   framework:
     type: esp-idf
+    advanced: 
+      flash_chip: generic
+      minimum_chip_revision: 3.0
+      sram1_as_iram: true
 
 logger:
 api:
   encryption:
-    key: !secret api_encryption_key
+    key: !secret kms_deco_api_key
 ota:
   - platform: esphome
-    password: !secret ota_password
+    encryption:
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
+  power_save_mode: light
+  min_auth_mode: WPA2
   
 external_components:
 - source: github://AbeltjeNL/kms-deco
@@ -34,7 +40,6 @@ esp32_ble:
 kmsdeco:
   id: kms
   groups: [1]        # welke groep(en) je aanstuurt (1..8); standaard staat alles in groep 1
-  duration: 1000ms   # zelfde burst-duur als de app
 
 # ---- Aan/uit + dimmer (4 stappen in de controller) ----
 output:
