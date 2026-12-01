@@ -1,0 +1,104 @@
+# ESP32 die de KMSdeco-kerstverlichting bestuurt via BLE-advertising.
+# Gebruik een losse ESP32 (bijv. ESP32-DevKitC / WROOM-32), vlak bij de verlichting.
+substitutions:
+  name: kerstverlichting
+  friendly_name: Kerstverlichting
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+api:
+  encryption:
+    key: !secret api_encryption_key
+ota:
+  - platform: esphome
+    password: !secret ota_password
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+external_components:
+  - source:
+      type: local
+      path: components
+
+esp32_ble:
+
+kmsdeco:
+  id: kms
+  groups: [1]        # welke groep(en) je aanstuurt (1..8); standaard staat alles in groep 1
+  duration: 1000ms   # zelfde burst-duur als de app
+
+# ---- Aan/uit + dimmer (4 stappen in de controller) ----
+output:
+  - platform: template
+    id: kms_level
+    type: float
+    write_action:
+      - lambda: id(kms).write_level(state);
+
+light:
+  - platform: monochromatic
+    id: kms_light
+    name: None
+    output: kms_level
+    default_transition_length: 0s
+    gamma_correct: 1.0
+    restore_mode: ALWAYS_OFF   # alleen de staat in HA; stuurt bij opstarten niets
+
+# ---- Lichtprogramma, snelheid en timer ----
+select:
+  - platform: template
+    name: Programma
+    icon: mdi:string-lights
+    optimistic: true
+    options:
+      - "1 Combination"
+      - "2 In waves"
+      - "3 Sequential"
+      - "4 Slow glow"
+      - "5 Chasing/flash"
+      - "6 Slow fade"
+      - "7 Twinkle/flash"
+      - "8 Steady on (A)"
+      - "9 Steady on (B)"
+      - "10 Steady on"
+    set_action:
+      - lambda: id(kms).set_mode(atoi(x.c_str()));
+
+  - platform: template
+    name: Snelheid
+    icon: mdi:speedometer
+    optimistic: true
+    options: ["1", "2", "3", "4"]
+    set_action:
+      - lambda: id(kms).set_speed(atoi(x.c_str()) - 1);
+
+  - platform: template
+    name: Timer
+    icon: mdi:timer-outline
+    optimistic: true
+    options:
+      - "0 Uit"
+      - "1 4 uur aan"
+      - "2 6 uur aan"
+      - "3 8 uur aan"
+      - "4 6u aan/6u uit (of 3u aan/9u uit)"
+    set_action:
+      - lambda: id(kms).set_timer(atoi(x.c_str()));
+
+# ---- Koppelen: lampen in een groep zetten ('Device Setting' in de app) ----
+button:
+  - platform: template
+    name: Koppel aan groep 1
+    icon: mdi:link-variant
+    entity_category: config
+    on_press:
+      - lambda: id(kms).pair_group(1);
