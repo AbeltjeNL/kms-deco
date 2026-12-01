@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """KMSdeco BLE-advertising protocol.
 
-Reverse engineered from KMSdeco v2.9 Android app.
+Reverse engineered from KMSdeco v2.9 Android app and Android BTSnooping.
 The app does NOT connect over GATT. It broadcasts a non-connectable BLE
 advertisement whose manufacturer data (company id 0x0F71) is pre-whitened so
 that, after the BLE radio applies its own channel-37 whitening, the bits on air
