@@ -1,6 +1,7 @@
 # KMSdeco Christmas lights in Home Assistant
 
 Reverse engineered from **KMSdeco v2.9 Android app** and using **Android BTSnooping**.
+>[KMS Deco (10 FUNCTIONS) SMART FLAGPOLE LIGHT](http://www.kmsdeco.com/10-functions-smart-flagpole-light_p0660.html)
 
 ## How the app talks
 
