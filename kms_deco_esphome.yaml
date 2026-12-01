@@ -23,11 +23,11 @@ ota:
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
-
+  
 external_components:
-  - source:
-      type: local
-      path: components
+- source: github://AbeltjeNL/kms-deco
+  components: [kmsdeco]
+  refresh: 0s
 
 esp32_ble:
 
