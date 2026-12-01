@@ -37,6 +37,7 @@ class KMSDeco : public Component {
   void set_groups(uint8_t mask) { this->groups_ = mask; }
   void set_duration(uint32_t ms) { this->duration_ = ms; }
   void set_interval(uint32_t ms) { this->interval_ = ms; }
+  void set_min_duration(uint32_t ms) { this->min_duration_ = ms; }
 
   void gap_event_handler(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *param);
 
@@ -63,7 +64,8 @@ class KMSDeco : public Component {
 
   uint8_t groups_{0x01};
   uint32_t duration_{1000};
-  uint32_t interval_{20};
+  uint32_t interval_{100};
+  uint32_t min_duration_{300};  // a newer command may cut the running one short after this
   esp_ble_adv_params_t adv_params_{};
   std::deque<Payload> queue_;
   State state_{State::IDLE};

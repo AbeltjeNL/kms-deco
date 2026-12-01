@@ -89,14 +89,21 @@ void KMSDeco::setup() {
 void KMSDeco::dump_config() {
   ESP_LOGCONFIG(TAG, "KMSdeco christmas lights:");
   ESP_LOGCONFIG(TAG, "  Group mask: 0x%02X", this->groups_);
-  ESP_LOGCONFIG(TAG, "  Duration: %u ms, interval: %u ms", (unsigned) this->duration_, (unsigned) this->interval_);
+  ESP_LOGCONFIG(TAG, "  Duration: %u ms (min %u ms), interval: %u ms", (unsigned) this->duration_,
+                (unsigned) this->min_duration_, (unsigned) this->interval_);
 }
 
 void KMSDeco::enqueue_(const Payload &p) {
   if (!this->queue_.empty() && this->queue_.back() == p)
     return;
-  if (this->queue_.size() >= MAX_QUEUE)
-    this->queue_.pop_front();
+  if (this->queue_.size() >= MAX_QUEUE) {
+    // drop the oldest *waiting* command; the front one may be on air right now
+    if (this->state_ != State::IDLE && this->queue_.size() > 1) {
+      this->queue_.erase(this->queue_.begin() + 1);
+    } else {
+      this->queue_.pop_front();
+    }
+  }
   this->queue_.push_back(p);
 }
 
@@ -190,7 +197,9 @@ void KMSDeco::loop() {
         this->start_next_();
       break;
     case State::ADVERTISING:
-      if (now - this->state_since_ >= this->duration_) {
+      // Like the app: a new command replaces the running one (after a few packets went out)
+      if (now - this->state_since_ >= this->duration_ ||
+          (this->queue_.size() > 1 && now - this->state_since_ >= this->min_duration_)) {
         esp_ble_gap_stop_advertising();
         if (!this->queue_.empty())
           this->queue_.pop_front();

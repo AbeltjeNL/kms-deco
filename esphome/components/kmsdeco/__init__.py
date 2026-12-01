@@ -1,4 +1,4 @@
-"""ESPHome external component: KMSdeco christmas lights (BLE advertising)."""
+"""ESPHome external component: KMSdeco / com.ruixin.led2020 christmas lights (BLE advertising)."""
 import esphome.codegen as cg
 from esphome.components import esp32_ble
 from esphome.components.esp32 import request_bluetooth
@@ -13,6 +13,7 @@ CODEOWNERS = []
 CONF_GROUPS = "groups"
 CONF_DURATION = "duration"
 CONF_INTERVAL = "interval"
+CONF_MIN_DURATION = "min_duration"
 
 kmsdeco_ns = cg.esphome_ns.namespace("kmsdeco")
 KMSDeco = kmsdeco_ns.class_("KMSDeco", cg.Component)
@@ -30,8 +31,14 @@ CONFIG_SCHEMA = cv.Schema(
             cv.positive_time_period_milliseconds,
             cv.Range(min=cv.TimePeriod(milliseconds=100), max=cv.TimePeriod(seconds=5)),
         ),
-        # Advertising interval (Android LOW_LATENCY is ~100 ms; faster is more reliable).
-        cv.Optional(CONF_INTERVAL, default="20ms"): cv.All(
+        # A newer command cuts the running one short after this time (the app does it instantly).
+        cv.Optional(CONF_MIN_DURATION, default="300ms"): cv.All(
+            cv.positive_time_period_milliseconds,
+            cv.Range(min=cv.TimePeriod(milliseconds=50), max=cv.TimePeriod(seconds=5)),
+        ),
+        # Advertising interval. 100 ms matches the app; at 20 ms the lights react to on/off
+        # only when the burst ends.
+        cv.Optional(CONF_INTERVAL, default="100ms"): cv.All(
             cv.positive_time_period_milliseconds,
             cv.Range(min=cv.TimePeriod(milliseconds=20), max=cv.TimePeriod(milliseconds=200)),
         ),
@@ -53,4 +60,5 @@ async def to_code(config):
     cg.add(var.set_groups(mask))
     cg.add(var.set_duration(config[CONF_DURATION].total_milliseconds))
     cg.add(var.set_interval(config[CONF_INTERVAL].total_milliseconds))
+    cg.add(var.set_min_duration(config[CONF_MIN_DURATION].total_milliseconds))
     request_bluetooth()
