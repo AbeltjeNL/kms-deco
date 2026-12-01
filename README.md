@@ -1,6 +1,6 @@
 # KMSdeco-kerstverlichting in Home Assistant
 
-Reverse engineered uit **KMSdeco v2.9 Android app**.
+Reverse engineered uit **KMSdeco v2.9 Android app** en doormiddel van **Andoid BTSnooping**.
 
 ## Hoe de app praat
 
@@ -69,7 +69,7 @@ Een gewone HA Bluetooth-proxy kan geen eigen advertenties uitzenden, dus je hebt
 
 1. Kopieer de map `esphome/` naar je ESPHome-configmap (of zet `components/` ernaast).
 2. Zorg voor `wifi_ssid`, `wifi_password`, `api_encryption_key` en `ota_password` in je `secrets.yaml`.
-3. Flash `kms_deco_esphome.yaml` op een klassieke ESP32 (ESP32-WROOM; C3/S3 werkt ook, pas `board` aan).
+3. Flash `kerstverlichting.yaml` op een klassieke ESP32 (ESP32-WROOM; C3/S3 werkt ook, pas `board` aan).
 4. In HA verschijnen: een **lamp** (aan/uit + helderheid in 4 stappen), selects **Programma**,
    **Snelheid**, **Timer** en een knop **Koppel aan groep 1**.
 
@@ -90,11 +90,25 @@ sudo python3 kmsdeco.py off -g all --send
 
 macOS kan dit niet: CoreBluetooth laat geen eigen manufacturer data adverteren.
 
+Pakketten terugvertalen (bijv. wat je ESP32 uitzendt, gezien in nRF Connect):
+
+```bash
+python3 kmsdeco.py decode 18ff710f188752d72e336d1f92d054c1ba980825c938fc70a9
+# -> page 0, groups 1, key 2, command 'off', checksum_ok True
+```
+
 ## Gecontroleerd
 
 - Encoder in Python en C++ geeft byte-voor-byte dezelfde output als de originele `BlueSend.send()`
   uit de app (gecompileerd en uitgevoerd met 6 testvectoren).
-- ESPHome-config valideert met ESPHome 2026.11.1; de C++ is getest met stub-headers.
-  Een volledige firmware-build is **niet** gedaan (de ESP-IDF-toolchain was niet te downloaden in de
-  testomgeving) — de eerste `esphome run` is dus de echte compiletest.
+- **Android HCI-snoop-log** alle 58 KMSdeco-uitzendingen in de log (twee keer de volledige
+  reeks: uit, aan, 10 programma's, dimmer 0–3, snelheid 0–3, alle timers, koppelen aan groep 1) zijn
+  byte-voor-byte gelijk aan wat deze encoder maakt.
+- Wat de app volgens de log precies doet: legacy-advertentie (scannable, niet-verbindbaar), interval
+  100–131 ms, alle drie de advertentiekanalen, elke keer een nieuw willekeurig adres, ±1,0 s per commando.
+  De ESP32 zendt sneller (20 ms) en non-connectable; dat maakt voor de ontvanger niet uit, want die kijkt
+  alleen naar de bits ná het adresveld.
+- De lampen zenden niets terug: geen enkel scanresultaat met de KMSdeco-ID. De app scant wel naar
+  `0xFFF0`-pakketten (overblijfsel uit de SDK), maar gebruikt die nergens.
+- ESPHome-config valideert met ESPHome 2026.11.1 en de firmware compileert.
 - Nog niet op de echte lampen getest.
